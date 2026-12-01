@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Registro Segnalazioni Interne - Comitato Miasmi Linarolo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    :root {
+      --verde-comitato: #1b5e3a;
+      --blu-comitato: #0f4c6c;
+    }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #f4f7f6;
+      color: #1e293b;
+    }
+    .btn-primary {
+      background-color: var(--blu-comitato);
+    }
+    .btn-primary:hover {
+      background-color: #09354d;
+    }
+    .btn-green {
+      background-color: var(--verde-comitato);
+    }
+    .btn-green:hover {
+      background-color: #124228;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- HEADER -->
+  <header class="bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <img
+          id="comitato-logo"
+          src="Screenshot_2026-12-01-19-21-54-603_com.whatsapp.w4b-edit.jpg"
+          alt="Logo Comitato Miasmi Linarolo"
+          class="w-16 h-16 rounded-full object-cover border border-slate-200 bg-white"
+          onerror="if(this.src.indexOf('1000476721.jpg')===-1){this.src='1000476721.jpg';}else{this.style.display='none';}"
+        />
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
+            REGISTRO SEGNALAZIONI INTERNE
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-600">
+            Uso esclusivo iscritti — Comitato Miasmi Linarolo
+          </p>
+        </div>
+      </div>
+
+      <div id="session-bar" class="hidden items-center gap-2 text-sm">
+        <span id="role-badge" class="px-3 py-1 rounded-full font-semibold bg-emerald-100 text-emerald-800"></span>
+        <button
+          onclick="logout()"
+          class="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 transition"
+        >
+          Esci
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- SCHERMATA DI ACCESSO -->
+  <main id="login-view" class="flex-1 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-md border border-slate-200 p-6">
+      <div class="text-center mb-5">
+        <img
+          src="Screenshot_2026-12-01-19-21-54-603_com.whatsapp.w4b-edit.jpg"
+          alt="Comitato Miasmi Linarolo"
+          class="w-20 h-20 rounded-full object-cover mx-auto mb-3 border border-slate-200"
+          onerror="this.style.display='none'"
+        />
+        <h2 class="text-lg font-bold text-slate-900">Accesso Riservato Iscritti</h2>
+        <p class="text-xs text-slate-500 mt-1">
+          Inserisci il codice riservato fornito dal Comitato Miasmi Linarolo.
+        </p>
+      </div>
+
+      <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label for="access-code" class="block text-sm font-medium text-slate-700 mb-1">
+            Codice di accesso
+          </label>
+          <input
+            id="access-code"
+            type="password"
+            required
+            autocomplete="off"
+            placeholder="Inserisci il codice riservato"
+            class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-700"
+          />
+        </div>
+
+        <p id="login-error" class="hidden text-sm text-red-600 font-medium"></p>
+
+        <button
+          type="submit"
+          class="w-full py-2.5 rounded-lg text-white font-semibold btn-primary transition"
+        >
+          Entra nel Registro
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <!-- APPLICAZIONE PRINCIPALE -->
+  <main id="app-view" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+    <div id="db-status" class="mb-4 px-3.5 py-2 rounded-lg text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
+      Modalità locale attiva: le segnalazioni sono salvate su questo dispositivo. Collega Firebase Firestore nel codice per sincronizzarle tra tutti gli iscritti.
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- COLONNA SINISTRA: NUOVA SEGNALAZIONE -->
+      <section class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <h2 class="text-lg font-bold text-slate-900 mb-4">Nuova Segnalazione</h2>
+
+        <form id="report-form" onsubmit="addReport(event)" class="space-y-4">
+          <div>
+            <label for="reporter-name" class="block text-sm font-medium text-slate-700 mb-1">
+              Nome e Cognome *
+            </label>
+            <input
+              id="reporter-name"
+              type="text"
+              required
+              placeholder="Es. Mario Rossi"
+              class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-700"
+            />
+          </div>
+
+          <div>
+            <label for="report-datetime" class="block text-sm font-medium text-slate-700 mb-1">
+              Data e Ora dell'episodio *
+            </label>
+            <input
+              id="report-datetime"
+              type="datetime-local"
+              required
+              class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-700"
+            />
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1.5">
+              Grado di sgradevolezza (da 1 a 5) *
+            </label>
+            <div class="grid grid-cols-5 gap-2" id="intensity-buttons">
+              <button type="button" data-val="1" onclick="selectIntensity(1)" class="intensity-btn py-2.5 rounded-lg border font-bold text-sm transition">1</button>
+              <button type="button" data-val="2" onclick="selectIntensity(2)" class="intensity-btn py-2.5 rounded-lg border font-bold text-sm transition">2</button>
+              <button type="button" data-val="3" onclick="selectIntensity(3)" class="intensity-btn py-2.5 rounded-lg border font-bold text-sm transition">3</button>
+              <button type="button" data-val="4" onclick="selectIntensity(4)" class="intensity-btn py-2.5 rounded-lg border font-bold text-sm transition">4</button>
+              <button type="button" data-val="5" onclick="selectIntensity(5)" class="intensity-btn py-2.5 rounded-lg border font-bold text-sm transition">5</button>
+            </div>
+            <div class="flex justify-between text-xs text-slate-500 mt-1.5">
+              <span><strong>1</strong> = Sopportabile</span>
+              <span><strong>5</strong> = Insopportabile</span>
+            </div>
+            <input type="hidden" id="intensity-value" value="3" />
+          </div>
+
+          <div>
+            <label for="report-zone" class="block text-sm font-medium text-slate-700 mb-1">
+              Zona / Via (Linarolo o dintorni)
+            </label>
+            <input
+              id="report-zone"
+              type="text"
+              placeholder="Es. Linarolo Centro, Via..., Frazione San Leonardo"
+              class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-700"
+            />
+          </div>
+
+          <div>
+            <label for="report-notes" class="block text-sm font-medium text-slate-700 mb-1">
+              Note / Tipo di odore
+            </label>
+            <textarea
+              id="report-notes"
+              rows="2"
+              placeholder="Es. Odore chimico acre, liquami, bruciato, intensità vento..."
+              class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-700"
+            ></textarea>
+          </div>
+
+          <p id="form-feedback" class="hidden text-sm font-medium text-emerald-700"></p>
+
+          <button
+            type="submit"
+            class="w-full py-2.5 rounded-lg text-white font-semibold btn-primary transition"
+          >
+            Invia Segnalazione
+          </button>
+        </form>
+      </section>
+
+      <!-- COLONNA DESTRA: CONTROLLO SEGNALAZIONI E PDF -->
+      <section class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Segnalazioni Registrate</h2>
+            <p id="stats-summary" class="text-xs text-slate-500">Totale: 0 segnalazioni</p>
+          </div>
+
+          <div id="admin-controls" class="hidden flex items-center gap-2">
+            <button
+              onclick="downloadPDF()"
+              class="px-4 py-2 rounded-lg text-white text-sm font-semibold btn-green transition"
+            >
+              Scarica Report PDF
+            </button>
+          </div>
+        </div>
+
+        <!-- FILTRI -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4 p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div>
+            <label for="filter-intensity" class="block text-xs font-medium text-slate-600 mb-1">
+              Filtro grado (1–5)
+            </label>
+            <select
+              id="filter-intensity"
+              onchange="renderReports()"
+              class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-sm"
+            >
+              <option value="all">Tutti i gradi</option>
+              <option value="5">Grado 5 (Insopportabile)</option>
+              <option value="4">Grado 4</option>
+              <option value="3">Grado 3</option>
+              <option value="2">Grado 2</option>
+              <option value="1">Grado 1 (Sopportabile)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="filter-date-from" class="block text-xs font-medium text-slate-600 mb-1">
+              Dal giorno
+            </label>
+            <input
+              id="filter-date-from"
+              type="date"
+              onchange="renderReports()"
+              class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-sm"
+            />
+          </div>
+
+          <div>
+            <label for="filter-date-to" class="block text-xs font-medium text-slate-600 mb-1">
+              Al giorno
+            </label>
+            <input
+              id="filter-date-to"
+              type="date"
+              onchange="renderReports()"
+              class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-sm"
+            />
+          </div>
+        </div>
+
+        <!-- TABELLA / LISTA -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-600 text-xs uppercase">
+                <th class="py-2.5 px-2">Data e Ora</th>
+                <th class="py-2.5 px-2">Segnalante</th>
+                <th class="py-2.5 px-2">Grado</th>
+                <th class="py-2.5 px-2">Zona / Note</th>
+                <th id="admin-col-header" class="hidden py-2.5 px-2 text-right">Gestione</th>
+              </tr>
+            </thead>
+            <tbody id="reports-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+
+        <p id="empty-state" class="hidden text-center text-sm text-slate-500 py-8">
+          Nessuna segnalazione trovata con i filtri selezionati.
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <script type="module">
+    // =========================================================================
+    // 1. CONFIGURAZIONE CODICI ACCESSO (RISERVATI - NON MOSTRATI A SCHERMO)
+    // =========================================================================
+    const CODICE_ISCRITTI = "LINAROLO2026";
+    const CODICE_ADMIN = "ADMIN2026";
+    const LOGO_FILENAME = "Screenshot_2026-12-01-19-21-54-603_com.whatsapp.w4b-edit.jpg";
+
+    // =========================================================================
+    // 2. CONFIGURAZIONE FIREBASE FIRESTORE (OPZIONALE PER CONDIVISIONE REALTIME)
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "",
+      authDomain: "",
+      projectId: "",
+      storageBucket: "",
+      messagingSenderId: "",
+      appId: ""
+    };
+
+    let useFirebase = false;
+    let db = null;
+    let collectionRef = null;
+    let firestoreMod = null;
+
+    if (firebaseConfig.apiKey && firebaseConfig.projectId) {
+      try {
+        const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js");
+        firestoreMod = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js");
+        const app = initializeApp(firebaseConfig);
+        db = firestoreMod.getFirestore(app);
+        collectionRef = firestoreMod.collection(db, "segnalazioni_miasma_linarolo");
+        useFirebase = true;
+      } catch (err) {
+        console.error("Errore inizializzazione Firebase:", err);
+      }
+    }
+
+    // =========================================================================
+    // 3. STATO APPLICAZIONE
+    // =========================================================================
+    const STORAGE_KEY = "comitato_miasmi_linarolo_reports_v1";
+    const SESSION_KEY = "comitato_miasmi_linarolo_role_v1";
+    let currentRole = sessionStorage.getItem(SESSION_KEY) || null;
+    let reports = loadLocalReports();
+
+    function loadLocalReports() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveLocalReports(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function updateDbBanner() {
+      const el = document.getElementById("db-status");
+      if (useFirebase) {
+        el.className = "mb-4 px-3.5 py-2 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200";
+        el.textContent = "Database condiviso attivo (Firebase Firestore): le segnalazioni degli iscritti sono sincronizzate in tempo reale.";
+      } else {
+        el.className = "mb-4 px-3.5 py-2 rounded-lg text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200";
+        el.textContent = "Modalità locale attiva su questo dispositivo. Per condividere il registro tra tutti gli iscritti, inserisci i dati Firebase in index.html.";
+      }
+    }
+
+    if (useFirebase && collectionRef && firestoreMod) {
+      const q = firestoreMod.query(collectionRef, firestoreMod.orderBy("datetime", "desc"));
+      firestoreMod.onSnapshot(q, (snapshot) => {
+        reports = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+        renderReports();
+      });
+    }
+
+    // =========================================================================
+    // 4. LOGIN E RUOLI
+    // =========================================================================
+    window.handleLogin = function (event) {
+      event.preventDefault();
+      const input = document.getElementById("access-code").value.trim();
+      const errEl = document.getElementById("login-error");
+
+      if (input === CODICE_ADMIN) {
+        currentRole = "admin";
+      } else if (input === CODICE_ISCRITTI) {
+        currentRole = "member";
+      } else {
+        errEl.textContent = "Codice non valido. Verifica il codice riservato fornito dal Comitato.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      errEl.classList.add("hidden");
+      sessionStorage.setItem(SESSION_KEY, currentRole);
+      applySessionView();
+    };
+
+    window.logout = function () {
+      currentRole = null;
+      sessionStorage.removeItem(SESSION_KEY);
+      document.getElementById("access-code").value = "";
+      applySessionView();
+    };
+
+    function applySessionView() {
+      const loginView = document.getElementById("login-view");
+      const appView = document.getElementById("app-view");
+      const sessionBar = document.getElementById("session-bar");
+      const roleBadge = document.getElementById("role-badge");
+      const adminControls = document.getElementById("admin-controls");
+      const adminHeader = document.getElementById("admin-col-header");
+
+      if (!currentRole) {
+        loginView.classList.remove("hidden");
+        appView.classList.add("hidden");
+        sessionBar.classList.add("hidden");
+        return;
+      }
+
+      loginView.classList.add("hidden");
+      appView.classList.remove("hidden");
+      sessionBar.classList.remove("hidden");
+      sessionBar.classList.add("flex");
+
+      if (currentRole === "admin") {
+        roleBadge.textContent = "Amministratore Comitato";
+        roleBadge.className = "px-3 py-1 rounded-full font-semibold bg-sky-100 text-sky-900";
+        adminControls.classList.remove("hidden");
+        adminHeader.classList.remove("hidden");
+      } else {
+        roleBadge.textContent = "Iscritto Comitato";
+        roleBadge.className = "px-3 py-1 rounded-full font-semibold bg-emerald-100 text-emerald-800";
+        adminControls.classList.add("hidden");
+        adminHeader.classList.add("hidden");
+      }
+
+      setDefaultDateTime();
+      selectIntensity(3);
+      updateDbBanner();
+      renderReports();
+    }
+
+    // =========================================================================
+    // 5. FORM SEGNALAZIONE
+    // =========================================================================
+    function setDefaultDateTime() {
+      const dtInput = document.getElementById("report-datetime");
+      const now = new Date();
+      now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+      dtInput.value = now.toISOString().slice(0, 16);
+    }
+
+    window.selectIntensity = function (val) {
+      document.getElementById("intensity-value").value = String(val);
+      const colors = {
+        1: "bg-emerald-600 text-white border-emerald-600",
+        2: "bg-lime-600 text-white border-lime-600",
+        3: "bg-amber-500 text-white border-amber-500",
+        4: "bg-orange-600 text-white border-orange-600",
+        5: "bg-red-600 text-white border-red-600"
+      };
+      document.querySelectorAll(".intensity-btn").forEach((btn) => {
+        const bVal = Number(btn.getAttribute("data-val"));
+        btn.className = "intensity-btn py-2.5 rounded-lg border font-bold text-sm transition " + (
+          bVal === val
+            ? colors[bVal]
+            : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
+        );
+      });
+    };
+
+    window.addReport = async function (event) {
+      event.preventDefault();
+      const name = document.getElementById("reporter-name").value.trim();
+      const datetime = document.getElementById("report-datetime").value;
+      const intensity = Number(document.getElementById("intensity-value").value);
+      const zone = document.getElementById("report-zone").value.trim();
+      const notes = document.getElementById("report-notes").value.trim();
+
+      if (!name || !datetime || !intensity) return;
+
+      const newEntry = {
+        id: "rep_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+        name,
+        datetime,
+        intensity,
+        zone,
+        notes,
+        createdAt: new Date().toISOString()
+      };
+
+      if (useFirebase && collectionRef && firestoreMod) {
+        await firestoreMod.addDoc(collectionRef, newEntry);
+      } else {
+        reports.unshift(newEntry);
+        saveLocalReports(reports);
+        renderReports();
+      }
+
+      document.getElementById("report-zone").value = "";
+      document.getElementById("report-notes").value = "";
+      setDefaultDateTime();
+      selectIntensity(3);
+
+      const fb = document.getElementById("form-feedback");
+      fb.textContent = "Segnalazione registrata correttamente.";
+      fb.classList.remove("hidden");
+      setTimeout(() => fb.classList.add("hidden"), 3000);
+    };
+
+    window.deleteReport = async function (id) {
+      if (currentRole !== "admin") return;
+      if (!confirm("Eliminare definitivamente questa segnalazione?")) return;
+
+      if (useFirebase && db && firestoreMod) {
+        await firestoreMod.deleteDoc(firestoreMod.doc(db, "segnalazioni_miasma_linarolo", id));
+      } else {
+        reports = reports.filter((r) => r.id !== id);
+        saveLocalReports(reports);
+        renderReports();
+      }
+    };
+
+    // =========================================================================
+    // 6. FILTRI, VISUALIZZAZIONE ED ESPORTAZIONE PDF
+    // =========================================================================
+    function getFilteredReports() {
+      const fInt = document.getElementById("filter-intensity").value;
+      const fFrom = document.getElementById("filter-date-from").value;
+      const fTo = document.getElementById("filter-date-to").value;
+
+      return [...reports]
+        .sort((a, b) => (b.datetime || "").localeCompare(a.datetime || ""))
+        .filter((r) => {
+          if (fInt !== "all" && Number(r.intensity) !== Number(fInt)) return false;
+          const day = (r.datetime || "").slice(0, 10);
+          if (fFrom && day < fFrom) return false;
+          if (fTo && day > fTo) return false;
+          return true;
+        });
+    }
+
+    function formatDateTimeIT(isoStr) {
+      if (!isoStr) return "-";
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return isoStr.replace("T", " ");
+      return d.toLocaleString("it-IT", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    function intensityBadgeClass(level) {
+      const map = {
+        1: "bg-emerald-100 text-emerald-800",
+        2: "bg-lime-100 text-lime-800",
+        3: "bg-amber-100 text-amber-800",
+        4: "bg-orange-100 text-orange-800",
+        5: "bg-red-100 text-red-800"
+      };
+      return map[Number(level)] || "bg-slate-100 text-slate-800";
+    }
+
+    window.renderReports = function () {
+      const filtered = getFilteredReports();
+      const tbody = document.getElementById("reports-tbody");
+      const emptyState = document.getElementById("empty-state");
+      const summary = document.getElementById("stats-summary");
+
+      const avg = filtered.length
+        ? (filtered.reduce((acc, r) => acc + Number(r.intensity || 0), 0) / filtered.length).toFixed(1)
+        : "0.0";
+      const max5 = filtered.filter((r) => Number(r.intensity) === 5).length;
+      summary.textContent = `Visualizzate: ${filtered.length} segnalazioni | Media grado: ${avg}/5 | Grado 5: ${max5}`;
+
+      tbody.innerHTML = "";
+      if (!filtered.length) {
+        emptyState.classList.remove("hidden");
+        return;
+      }
+      emptyState.classList.add("hidden");
+
+      filtered.forEach((r) => {
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-50";
+
+        const details = [r.zone, r.notes].filter(Boolean).join(" — ") || "-";
+        let cells = `
+          <td class="py-2.5 px-2 whitespace-nowrap font-medium">${formatDateTimeIT(r.datetime)}</td>
+          <td class="py-2.5 px-2">${escapeHtml(r.name)}</td>
+          <td class="py-2.5 px-2">
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold ${intensityBadgeClass(r.intensity)}">
+              ${r.intensity} / 5
+            </span>
+          </td>
+          <td class="py-2.5 px-2 text-slate-600">${escapeHtml(details)}</td>
+        `;
+
+        if (currentRole === "admin") {
+          cells += `
+            <td class="py-2.5 px-2 text-right">
+              <button
+                onclick="deleteReport('${r.id}')"
+                class="text-xs text-red-600 hover:underline font-medium"
+              >
+                Elimina
+              </button>
+            </td>
+          `;
+        }
+
+        tr.innerHTML = cells;
+        tbody.appendChild(tr);
+      });
+    };
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function loadLogoBase64() {
+      const imgEl = document.getElementById("comitato-logo");
+      const src = imgEl && imgEl.src ? imgEl.src : LOGO_FILENAME;
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+          try {
+            const canvas = document.createElement("canvas");
+            canvas.width = img.naturalWidth || 200;
+            canvas.height = img.naturalHeight || 200;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0);
+            resolve(canvas.toDataURL("image/jpeg", 0.92));
+          } catch {
+            resolve(null);
+          }
+        };
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    window.downloadPDF = async function () {
+      if (currentRole !== "admin") return;
+      const filtered = getFilteredReports();
+      if (!filtered.length) {
+        alert("Nessuna segnalazione da esportare con i filtri attuali.");
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+
+      const logoData = await loadLogoBase64();
+      if (logoData) {
+        doc.addImage(logoData, "JPEG", 14, 12, 22, 22);
+      }
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(15);
+      doc.setTextColor(15, 76, 108);
+      doc.text("COMITATO MIASMI LINAROLO", logoData ? 40 : 14, 18);
+
+      doc.setFontSize(11);
+      doc.setTextColor(27, 94, 58);
+      doc.text("Registro Segnalazioni Odori Molesti (Scala sgradevolezza 1-5)", logoData ? 40 : 14, 24);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9);
+      doc.setTextColor(80, 80, 80);
+      const generatedAt = new Date().toLocaleString("it-IT");
+      doc.text(`Report generato il: ${generatedAt}  |  Segnalazioni incluse: ${filtered.length}`, logoData ? 40 : 14, 30);
+
+      const rows = filtered.map((r) => [
+        formatDateTimeIT(r.datetime),
+        r.name,
+        `${r.intensity} / 5`,
+        r.zone || "-",
+        r.notes || "-"
+      ]);
+
+      doc.autoTable({
+        startY: 38,
+        head: [["Data e Ora", "Nome e Cognome", "Grado (1-5)", "Zona / Via", "Note / Tipo di odore"]],
+        body: rows,
+        styles: { fontSize: 8.5, cellPadding: 2.5 },
+        headStyles: { fillColor: [15, 76, 108], textColor: [255, 255, 255] },
+        alternateRowStyles: { fillColor: [248, 250, 252] }
+      });
+
+      const fileStamp = new Date().toISOString().slice(0, 10);
+      doc.save(`Segnalazioni_Comitato_Miasmi_Linarolo_${fileStamp}.pdf`);
+    };
+
+    applySessionView();
+  </script>
+</body>
+</html>
